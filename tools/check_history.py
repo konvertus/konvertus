@@ -5,7 +5,7 @@
     python3 tools/check_history.py --strict        # предупреждения тоже считаются ошибкой (код 2)
     python3 tools/check_history.py --quiet         # только итог (для CI)
     python3 tools/check_history.py --fix           # докачать пропущенные будни из источника
-    python3 tools/check_history.py --probe 2026-11-23   # показать, что источник отдаёт на эту дату
+    python3 tools/check_history.py --probe 2026-11-23 --week   # что источник отдаёт на каждый день недели
 
 Коды выхода: 0 — всё хорошо, 1 — файл повреждён, 2 — структура цела, но есть предупреждения (только с --strict).
 
@@ -18,11 +18,11 @@
   • «дыра» внутри ряда валюты (значение было, пропало, потом снова появилось).
 
 ПРЕДУПРЕЖДЕНИЯ (стоит посмотреть):
-  • пропущенные будние дни (отдельно: понедельники, вероятные праздники, подозрительные);
+  • дни без курса: понедельники (норма: источник их не публикует), субботы (дыра: их надо докачать), вероятные праздники, подозрительные;
   • промежутки между датами больше 5 дней;
   • резкие скачки курса между соседними днями (> 15 %), часть из них настоящие (март 2022);
   • последняя дата в файле слишком старая;
-  • ключи на выходные (ЦБ иногда ставит курс на субботу — это не ошибка, но полезно знать).
+  • ключи на воскресенье (обычно курса нет).
 """
 import argparse
 import datetime as dt
@@ -166,37 +166,54 @@ def check(data, today=None):
     missing = []
     d = first
     while d <= last:
-        if d.weekday() < 5 and d.isoformat() not in have:
+        if d.weekday() < 6 and d.isoformat() not in have:
             missing.append(d)
         d += dt.timedelta(days=1)
 
-    weekend_keys = [k for k in ks if iso(k).weekday() >= 5]
-    if weekend_keys:
-        rep.note(f"ключей на выходные: {len(weekend_keys)} (последние: {', '.join(weekend_keys[-3:])}). "
-                 "Так бывает, если ЦБ ставит курс на субботу; график это допускает")
+    sunday_keys = [k for k in ks if iso(k).weekday() == 6]
+    if sunday_keys:
+        rep.note(f"ключей на воскресенье: {len(sunday_keys)} (обычно курса на воскресенье нет): {', '.join(sunday_keys[-3:])}")
 
-    mondays_total = sum(1 for i in range((last - first).days + 1) if (first + dt.timedelta(i)).weekday() == 0)
+    def total(wd):
+        return sum(1 for i in range((last - first).days + 1) if (first + dt.timedelta(i)).weekday() == wd)
+
+    # ЦБ публикует курс со вторника по субботу; понедельник и воскресенье источник отдаёт как 404.
+    # Поэтому отсутствие понедельников — норма, а отсутствие суббот — настоящая дыра (в выходные курс не запрашивали).
     mondays_miss = [m for m in missing if m.weekday() == 0]
-    systemic = mondays_total >= 8 and len(mondays_miss) / mondays_total >= 0.5
-    if systemic:
-        rep.warn(f"СИСТЕМНО нет понедельников: {len(mondays_miss)} из {mondays_total}. Это не праздники, "
-                 "это закономерность (скорее всего, источник отдаёт курс понедельника под другой датой или 404). "
-                 "Проверьте: python3 tools/check_history.py --probe <дата понедельника>")
-        others = [m for m in missing if m.weekday() != 0]
-    else:
-        others = missing
-        if mondays_miss:
-            rep.warn(f"нет понедельников: {len(mondays_miss)}")
+    saturdays_miss = [m for m in missing if m.weekday() == 5]
+    rest = [m for m in missing if m.weekday() not in (0, 5)]
 
-    holiday = [m for m in others if is_holiday_like(m)]
-    suspicious = [m for m in others if not is_holiday_like(m)]
+    mon_total, sat_total = total(0), total(5)
+    mondays_normal = mon_total >= 8 and len(mondays_miss) / mon_total >= 0.5
+    if mondays_normal:
+        rep.note(f"понедельников в файле нет совсем ({len(mondays_miss)} из {mon_total}): это нормально, "
+                 "источник не публикует курс на понедельник (проверка: --probe ДАТА). "
+                 "Действует курс субботы, график подставляет его сам")
+    elif mondays_miss:
+        rep.warn(f"нет понедельников: {len(mondays_miss)} из {mon_total}")
+
+    saturdays_systemic = sat_total >= 8 and len(saturdays_miss) / sat_total >= 0.5
+    if saturdays_systemic:
+        rep.warn(f"НЕТ СУББОТ: {len(saturdays_miss)} из {sat_total}. ЦБ публикует курс на субботу, а выходные не запрашивались, "
+                 "поэтому график тянет пятничный курс через выходные до вторника. "
+                 "Исправление: python3 tools/check_history.py --fix (нужен интернет)")
+        sat_rest = []
+    else:
+        sat_rest = saturdays_miss
+
+    candidates = rest + sat_rest
+    holiday = [m for m in candidates if is_holiday_like(m)]
+    suspicious = [m for m in candidates if not is_holiday_like(m)]
     if holiday:
-        rep.note(f"будни без курса, похожие на праздники/каникулы: {len(holiday)} (проверка по фиксированным датам, переносы не учитываются)")
+        rep.note(f"дни без курса, похожие на праздники/каникулы: {len(holiday)} (проверка по фиксированным датам, переносы не учитываются)")
     if suspicious:
         by_year = Counter(m.year for m in suspicious)
-        rep.warn(f"подозрительные пропуски будних дней: {len(suspicious)} "
+        rep.warn(f"подозрительные пропуски: {len(suspicious)} "
                  f"({', '.join(f'{y}: {c}' for y, c in sorted(by_year.items()))}). "
                  f"Последние: {', '.join(m.strftime('%d.%m.%Y') for m in suspicious[-8:])}")
+
+    # что имеет смысл докачивать: подозрительные дни и (если их массово нет) все субботы без курса
+    to_fix = sorted(set(suspicious) | set(saturdays_miss if saturdays_systemic else []) | (set() if mondays_normal else set(mondays_miss)))
 
     # ---- длинные промежутки
     for a, b in zip(ks, ks[1:]):
@@ -227,14 +244,14 @@ def check(data, today=None):
         rep.warn(f"последняя дата в файле {ks[-1]}, это {age} дн. назад: проверьте, работает ли update-rates.yml")
 
     stats = {"days": len(ks), "first": ks[0], "last": ks[-1], "missing": missing, "suspicious": suspicious,
-             "mondays": mondays_miss, "systemic": systemic}
+             "to_fix": to_fix, "saturdays_systemic": saturdays_systemic, "mondays_normal": mondays_normal}
     return rep, stats
 
 
 def fix(path, data, stats):
-    """Пробует докачать пропущенные будни из источника. Понедельники и подозрительные пропуски."""
+    """Пробует докачать из источника пропущенные дни (субботы и подозрительные пропуски)."""
     import update_history as uh
-    targets = sorted(set(stats["suspicious"]) | set(stats["mondays"]))
+    targets = stats["to_fix"]
     if not targets:
         print("Докачивать нечего.")
         return 0
@@ -273,26 +290,43 @@ def fix(path, data, stats):
     return 0
 
 
-def probe(day_str):
-    import update_history as uh
-    day = iso(day_str)
+def probe_one(uh, day):
+    """Одна строка: что источник отдаёт на запрошенную дату."""
     url = f"{uh.BASE}archive/{day:%Y}/{day:%m}/{day:%d}/daily_json.js"
-    print(f"{day_str} ({day.strftime('%A')})\n{url}")
     try:
         data = uh.get_json(url)
     except Exception as e:
-        print("Ошибка запроса:", e)
-        return 1
+        return f"{day} {day:%a}  ошибка запроса: {e}"
     if data is None:
-        print("Ответ: 404 — источник считает, что курса на эту дату нет.")
-        return 0
-    print("Date         :", data.get("Date"))
-    print("PreviousDate :", data.get("PreviousDate"))
-    print("Timestamp    :", data.get("Timestamp"))
+        return f"{day} {day:%a}  404 (курса нет)"
     usd = (data.get("Valute") or {}).get("USD", {})
-    print("USD          :", usd.get("Value"), "(было:", usd.get("Previous"), ")")
-    if (data.get("Date") or "")[:10] != day_str:
-        print("→ Date не совпадает с запрошенным днём: update_history.py сохранит этот курс под другой датой.")
+    got = (data.get("Date") or "")[:10]
+    prev = (data.get("PreviousDate") or "")[:10]
+    mark = "" if got == day.isoformat() else "   <-- Date не совпадает с запрошенным днём"
+    return f"{day} {day:%a}  Date={got}  PreviousDate={prev}  USD={usd.get('Value')}{mark}"
+
+
+def probe(days_str, week=False):
+    """--probe ДАТА [ДАТА ...]; с --week вместо каждой даты берётся вся неделя (пн–вс) и «живой» файл."""
+    import update_history as uh
+    days = []
+    for s in days_str:
+        d = iso(s)
+        if week:
+            monday = d - dt.timedelta(days=d.weekday())
+            days += [monday + dt.timedelta(days=i) for i in range(7)]
+        else:
+            days.append(d)
+    print(f"Источник: {uh.BASE}\n")
+    for d in sorted(set(days)):
+        print(probe_one(uh, d))
+    try:
+        live = uh.get_json(uh.BASE + "daily_json.js")
+        usd = (live or {}).get("Valute", {}).get("USD", {})
+        print(f"\nсейчас (daily_json.js): Date={(live or {}).get('Date', '')[:10]}  "
+              f"PreviousDate={(live or {}).get('PreviousDate', '')[:10]}  USD={usd.get('Value')}")
+    except Exception as e:
+        print("\nсейчас (daily_json.js): ошибка запроса:", e)
     return 0
 
 
@@ -302,11 +336,12 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true", help="предупреждения тоже дают ненулевой код выхода (2)")
     ap.add_argument("--quiet", action="store_true", help="печатать только итог")
     ap.add_argument("--fix", action="store_true", help="докачать пропущенные будни из источника")
-    ap.add_argument("--probe", metavar="ГГГГ-ММ-ДД", help="показать, что источник отдаёт на дату, и выйти")
+    ap.add_argument("--probe", metavar="ГГГГ-ММ-ДД", nargs="+", help="показать, что источник отдаёт на эти даты, и выйти")
+    ap.add_argument("--week", action="store_true", help="с --probe: проверить всю неделю (пн–вс) вокруг каждой даты")
     args = ap.parse_args(argv)
 
     if args.probe:
-        return probe(args.probe)
+        return probe(args.probe, args.week)
 
     data, problem = load(args.path)
     if problem:
@@ -323,10 +358,8 @@ def main(argv=None):
                 for m in items:
                     print(f"  {mark} {m}")
                 print()
-        if stats and stats["suspicious"] + stats["mondays"]:
-            s = sorted(set(stats["suspicious"]) | set(stats["mondays"]))
-            if not stats["systemic"] and len(s) <= 40:
-                print("Даты для проверки:", ", ".join(ranges(s)), "\n")
+        if stats and stats["to_fix"] and len(stats["to_fix"]) <= 40:
+            print("Даты для проверки:", ", ".join(ranges(stats["to_fix"])), "\n")
 
     if args.fix and stats:
         code = fix(args.path, data, stats)

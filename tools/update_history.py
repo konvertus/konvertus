@@ -107,11 +107,13 @@ def main() -> int:
     end = today + dt.timedelta(days=1)  # ЦБ публикует курс на следующий рабочий день заранее
 
     days = [start + dt.timedelta(days=i) for i in range((end - start).days + 1)]
-    days = [d for d in days if d.weekday() < 5]  # в выходные курсов нет
-    # будни за последние 2 недели, по которым курса в файле нет: запрашиваем ещё раз,
+    # ЦБ публикует курс со вторника по субботу (проверено: понедельник и воскресенье отвечают 404, а на субботу курс есть).
+    # Поэтому берём пн–сб, воскресенье не запрашиваем. Праздники и понедельники отвечают 404 — это быстро и безвредно
+    days = [d for d in days if d.weekday() < 6]
+    # дни пн–сб за последние 2 недели, по которым курса в файле нет: запрашиваем ещё раз,
     # чтобы временный сбой источника не оставлял дыру навсегда (праздники отвечают 404 — это быстро и безвредно)
     recheck = [today - dt.timedelta(days=i) for i in range(1, 15)]
-    recheck = [d for d in recheck if d.weekday() < 5 and d.isoformat() not in rates and d < start]
+    recheck = [d for d in recheck if d.weekday() < 6 and d.isoformat() not in rates and d < start]
     days = sorted(set(days) | set(recheck))
     print(f"Нужно загрузить дней: {len(days)} ({start} … {end}). Это может занять несколько минут…", flush=True)
 
