@@ -102,11 +102,17 @@ document.addEventListener("DOMContentLoaded", () => {
     // дни из data/history.json в localStorage не дублируем: файл и так кэшируется браузером
     const snapKeys = new Set();
 
+    // подвал показывает, сколько данных сохранено на устройстве: сообщаем ему, что это число изменилось
+    function notifyCache() {
+        try { window.dispatchEvent(new Event("konvertus:cache-changed")); } catch { /* ничего */ }
+    }
+
     function saveHistory() {
         try {
             const own = {};
             for (const [k, v] of Object.entries(history)) if (!snapKeys.has(k)) own[k] = v;
             localStorage.setItem(HISTORY_KEY, JSON.stringify(own));
+            notifyCache();
         } catch {
             // хранилище переполнено или запрещено — график всё равно работает
         }
@@ -155,6 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!FAST) return;
         try {
             localStorage.setItem(SNAP_KEY, JSON.stringify(data));
+            notifyCache();
         } catch {
             // хранилище переполнено или запрещено — просто не будет мгновенного показа
         }

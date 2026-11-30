@@ -61,5 +61,11 @@
             refresh();
         });
         refresh();
+
+        // График сохраняет данные уже после загрузки страницы, поэтому подпись обновляем по событию,
+        // а не только один раз при открытии (иначе там навсегда останется «Нет сохранённых данных»)
+        window.addEventListener("konvertus:cache-changed", refresh);
+        window.addEventListener("storage", refresh);       // данные изменила другая вкладка
+        window.addEventListener("pageshow", refresh);      // возврат на страницу из кэша браузера (кнопка «назад»)
     }
 })();

@@ -26,6 +26,9 @@ jobs:
       - name: Обновить историю курсов
         run: python3 tools/update_history.py
 
+      - name: Проверить целостность файла
+        run: python3 tools/check_history.py --quiet   # при повреждении файла (код 1) коммит не выполняется
+
       - name: Сохранить изменения
         run: |
           if [ -z "$(git status --porcelain data/history.json)" ]; then
