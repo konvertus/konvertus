@@ -54,7 +54,9 @@ body {
 
 /* логотип */
 .logo {
-  color: var(--text);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  font-family: 'Montserrat', Arial, sans-serif;
   text-decoration: none;
   margin-right: 40px;
   display: flex;
@@ -65,8 +67,17 @@ body {
   letter-spacing: 2px;
 }
 
+.logo {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
 .logo:hover {
-  color: var(--accent);
+  color: #fff;
+  opacity: 0.85;
+}
+
+.logo:active {
+  transform: scale(0.97);
 }
 
 .arrows_symbol {
@@ -447,13 +458,18 @@ input[type="number"] {
 }
 
 .footer a:hover {
-  color: var(--accent);
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-logo {
+  font-family: 'Montserrat', Arial, sans-serif;
   font-size: 20px;
   font-weight: 800;
   letter-spacing: 2px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .footer-links {
@@ -596,9 +612,19 @@ input[type="number"] {
 .chart-cache {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
   font-size: 14px;
+  text-align: center;
+}
+
+.chart-cache-switch input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .chart-cache-switch {
@@ -618,12 +644,18 @@ input[type="number"] {
   cursor: pointer;
 }
 
-.chart-cache-clear:hover {
-  color: var(--accent);
+.chart-cache-clear:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.chart-cache-clear:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .chart-cache-status {
-  opacity: 0.75;
+  flex-basis: 100%;
+  opacity: 0.85;
 }
 
 
@@ -875,11 +907,27 @@ input[type="number"] {
   }
 
   .footer {
-    padding: 24px 16px;
+    gap: 14px;
+    padding: 28px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-size: 18px;
   }
 
   .footer-links {
-    gap: 16px;
+    gap: 24px;
+    font-size: 15px;
+  }
+
+  .chart-cache {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chart-cache-clear {
+    padding: 6px 16px;
   }
 }
 
@@ -2296,4 +2344,23 @@ body.search-lock .search-toggle {
     border-top: none;
     color: var(--accent);
   }
+}
+
+
+/* Плавное появление блоков страницы */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+main > section {
+  animation: page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+main > section:nth-child(2) { animation-delay: 0.06s; }
+main > section:nth-child(3) { animation-delay: 0.12s; }
+main > section:nth-child(n+4) { animation-delay: 0.18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  main > section { animation: none; }
 }

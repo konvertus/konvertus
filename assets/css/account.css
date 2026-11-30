@@ -247,7 +247,15 @@
 }
 .fav-btn svg { display: block; }
 .fav-btn.is-on { color: #f5a623; }
+.fav-btn { transition: transform 0.2s ease, color 0.2s ease; }
 .fav-btn:hover { transform: scale(1.15); }
+.fav-btn:active { transform: scale(0.9); }
+.fav-btn.is-on svg { animation: fav-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+@keyframes fav-pop {
+  0%   { transform: scale(0.6); }
+  100% { transform: scale(1); }
+}
 
 /* телефон: у блока появляется своя строка под звезду, чтобы она не налезала на поля */
 @media (max-width: 600px) {
@@ -258,7 +266,8 @@
 
   .has-fav > .fav-btn {
     top: 14px;
-    left: 20px;
+    left: 50%;
+    margin-left: -14px;
     width: 28px;
     height: 28px;
   }

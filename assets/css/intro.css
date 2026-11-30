@@ -9,11 +9,7 @@ html.intro-hold .header .logo { visibility: hidden; }
   display: flex;
   align-items: center;
   justify-content: center;
-<<<<<<< HEAD
   background-color: var(--header);
-=======
-  background-color: var(--bg);
->>>>>>> 2f81f56454f39689ea1d231d5f8f7f4ff54cac87
   font-family: 'Montserrat', Arial, sans-serif;
 }
 
@@ -24,30 +20,33 @@ html.intro-hold .header .logo { visibility: hidden; }
   font-size: 56px;
   font-weight: 800;
   letter-spacing: 0.0833em;
-  color: var(--text);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   transform-origin: 0 0;
   white-space: nowrap;
 }
 
 .intro-logo .intro-arrows {
   font-size: 1em;
-  animation: intro-spin 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: intro-spin 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .intro-letter {
   display: inline-block;
   opacity: 0;
-  animation: intro-letter 0.45s ease-out forwards;
+  animation: intro-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
 }
 
 @keyframes intro-spin {
-  from { transform: rotate(-180deg) scale(0); opacity: 0; }
+  from { transform: rotate(-270deg) scale(0.2); opacity: 0; }
+  60%  { opacity: 1; }
   to   { transform: rotate(0) scale(1); opacity: 1; }
 }
 
 @keyframes intro-letter {
-  from { opacity: 0; transform: translateY(0.4em); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(0.5em) scale(0.92); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @media (max-width: 600px) {

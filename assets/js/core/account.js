@@ -33,7 +33,7 @@
     // ---------- стили и кнопка ----------
     const css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = new URL("assets/css/account.css?v=24", BASE).href;
+    css.href = new URL("assets/css/account.css?v=25", BASE).href;
     document.head.append(css);
 
     function makeButton() {
