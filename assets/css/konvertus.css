@@ -204,11 +204,28 @@ main {
 }
 
 /* Сетка карточек */
+/* flex вместо grid: неполная последняя строка карточек встаёт по центру, а не прижимается влево.
+   Ширина карточки = доля строки, число колонок --n задают container query (карточка не меньше ~200px) */
 .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  --gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--gap);
+  container-type: inline-size;
 }
+
+.cards > .card {
+  --n: 2;
+  flex: 0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+@container (min-width: 632px)  { .cards > .card { --n: 3; } }
+@container (min-width: 848px)  { .cards > .card { --n: 4; } }
+@container (min-width: 1064px) { .cards > .card { --n: 5; } }
+@container (min-width: 1280px) { .cards > .card { --n: 6; } }
 
 /* Карточка */
 .card {
@@ -852,9 +869,11 @@ input[type="number"] {
 
   /* карточки в две колонки */
   .cards {
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 12px;
+    --gap: 12px;
   }
+
+  /* на телефоне карточки компактнее: три в ряд, если ширины хватает */
+  @container (min-width: 444px) { .cards > .card { --n: 3; } }
 
   .card {
     padding: 22px 10px;
