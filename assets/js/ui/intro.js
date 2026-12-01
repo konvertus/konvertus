@@ -11,8 +11,15 @@
 
     root.classList.add("intro-on", "intro-hold");
 
+    // Окрашиваем сам <html> в цвет заставки сразу, ещё до загрузки CSS и до появления самой заставки.
+    // Иначе, пока ждём шрифты и DOMContentLoaded, под скрытым body виден бежевый фон страницы: это и есть «вспышка».
+    const bg = document.createElement("style");
+    bg.textContent = "html.intro-on{background-color:#7a8c77}html.intro-on[data-theme=dark]{background-color:#5a6b55}";
+    document.head.appendChild(bg);
+
     const finish = (overlay) => {
         root.classList.remove("intro-on", "intro-hold");
+        bg.remove();
         if (overlay) overlay.remove();
     };
 

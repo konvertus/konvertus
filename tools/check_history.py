@@ -256,23 +256,33 @@ def fix(path, data, stats):
         print("Докачивать нечего.")
         return 0
     print(f"Запрашиваю у источника {len(targets)} дат…", flush=True)
+    import concurrent.futures
     rates = dict(data["rates"])
     added, mapped, empty, failed = 0, Counter(), [], []
-    for day in targets:
+
+    def one(day):
         try:
-            result = uh.fetch_day(day)
+            return day, uh.fetch_day(day), None
         except Exception as e:  # сеть или источник недоступны
-            failed.append((day, str(e)))
-            continue
-        if not result:
-            empty.append(day)
-            continue
-        got, row = result
-        if got != day.isoformat():
-            mapped[(day.strftime("%a"), got)] += 1
-        if got not in rates:
-            rates[got] = row
-            added += 1
+            return day, None, str(e)
+
+    done = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=uh.WORKERS) as pool:
+        for day, result, error in pool.map(one, targets):
+            done += 1
+            if error:
+                failed.append((day, error))
+            elif not result:
+                empty.append(day)
+            else:
+                got, row = result
+                if got != day.isoformat():
+                    mapped[(day.strftime("%a"), got)] += 1
+                if got not in rates:
+                    rates[got] = row
+                    added += 1
+            if done % 25 == 0 or done == len(targets):
+                print(f"  обработано: {done} из {len(targets)}", flush=True)
     print(f"Добавлено дат: {added}. Источник ответил 404 на {len(empty)} дат. Не удалось запросить: {len(failed)}.")
     if mapped:
         print("Источник вернул курс под другой датой, чем запрошено (первые 10):")
@@ -287,6 +297,7 @@ def fix(path, data, stats):
         first = iso(min(rates))
         status = uh.write(rates, first)
         print("Файл обновлён." if status == "written" else "Изменений нет.")
+    print("Готово: докачка завершена.")
     return 0
 
 
