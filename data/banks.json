@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T03:42:01+03:00",
+  "updated": "2026-12-03T04:17:14+03:00",
   "demo": false,
   "currencies": [
     "USD",
@@ -38,22 +38,22 @@
       "rates": {
         "USD": {
           "cashless": {
-            "buy": 81.05,
-            "sell": 88.5
+            "buy": 81.25,
+            "sell": 88.7
           },
           "cash": {
-            "buy": 80.25,
-            "sell": 87.7
+            "buy": 80.4,
+            "sell": 87.85
           }
         },
         "EUR": {
           "cashless": {
             "buy": 88.7,
-            "sell": 95.75
+            "sell": 95.7
           },
           "cash": {
             "buy": 86.0,
-            "sell": 94.85
+            "sell": 94.8
           }
         },
         "CNY": {
@@ -62,8 +62,8 @@
             "sell": 12.475
           },
           "cash": {
-            "buy": 12.39,
-            "sell": 12.889
+            "buy": 12.415,
+            "sell": 12.918
           }
         },
         "GBP": {
