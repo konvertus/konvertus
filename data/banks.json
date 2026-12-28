@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T03:44:34+03:00",
+  "updated": "2026-12-28T03:24:49+03:00",
   "demo": false,
   "currencies": [
     "USD",
@@ -38,12 +38,12 @@
       "rates": {
         "USD": {
           "cashless": {
-            "buy": 80.424,
-            "sell": 87.8
+            "buy": 80.36,
+            "sell": 87.75
           },
           "cash": {
-            "buy": 79.603,
-            "sell": 86.989
+            "buy": 79.54,
+            "sell": 86.92
           }
         },
         "EUR": {
